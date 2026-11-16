@@ -1,0 +1,10 @@
+# músicas e vídeos baixados não entram no repositório
+*.mp3
+*.m4a
+*.mp4
+*.webm
+*.part
+*.ytdl
+*.jpg
+*.webp
+__pycache__/
