@@ -2,87 +2,279 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Baixador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0f1115; --card:#181b22; --line:#262a34; --txt:#e8eaf0; --mut:#8b92a5; --acc:#1ed760; --err:#ff6b6b; }
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --text: #1d1d1f;
+    --text-2: #6e6e73;
+    --text-3: #86868b;
+    --sep: #d2d2d7;
+    --hair: rgba(0, 0, 0, .08);
+    --fill: #e8e8ed;
+    --blue: #0071e3;
+    --blue-hover: #0077ed;
+    --blue-text: #0066cc;
+    --green: #1d8a3a;
+    --red: #e30000;
+    --nav: rgba(245, 245, 247, .8);
+    --shadow: 0 2px 12px rgba(0, 0, 0, .06);
+    --seg-on: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --surface: #1c1c1e;
+      --text: #f5f5f7;
+      --text-2: #a1a1a6;
+      --text-3: #86868b;
+      --sep: #424245;
+      --hair: rgba(255, 255, 255, .1);
+      --fill: #2c2c2e;
+      --blue: #0071e3;
+      --blue-hover: #0077ed;
+      --blue-text: #2997ff;
+      --green: #30d158;
+      --red: #ff453a;
+      --nav: rgba(22, 22, 23, .8);
+      --shadow: none;
+      --seg-on: #636366;
+    }
+  }
+
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:40px 16px 60px; }
-  h1 { margin:0 0 4px; font-size:26px; }
-  p.sub { margin:0 0 22px; color:var(--mut); }
-  form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; }
-  input[type=text] { flex:1 1 260px; min-width:0; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
-    background:#0c0e12; color:var(--txt); font-size:15px; outline:none; }
-  input[type=text]:focus { border-color:var(--acc); }
-  select, button { padding:11px 14px; border-radius:10px; border:1px solid var(--line); background:#0c0e12;
-    color:var(--txt); font-size:14px; cursor:pointer; }
-  button.go { background:var(--acc); color:#04130a; border-color:var(--acc); font-weight:700; padding:11px 22px; }
-  button:disabled { opacity:.55; cursor:wait; }
-  .opts { margin-top:10px; align-items:center; }
-  .opts .sp { flex:1; }
-  #msg { min-height:20px; margin:10px 2px 0; color:var(--err); font-size:13px; }
-  #msg.ok { color:var(--mut); }
-  ul { list-style:none; margin:18px 0 0; padding:0; display:grid; gap:8px; }
-  li { display:flex; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line);
-    border-radius:12px; padding:10px; }
-  li img, li .ph { width:52px; height:52px; border-radius:8px; object-fit:cover; background:#0c0e12; flex:none; }
-  .info { flex:1; min-width:0; }
-  .t { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .a { color:var(--mut); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .bar { height:4px; background:#0c0e12; border-radius:4px; margin-top:7px; overflow:hidden; }
-  .bar i { display:block; height:100%; background:var(--acc); width:0; transition:width .3s; }
-  .st { flex:none; font-size:12px; color:var(--mut); text-align:right; min-width:86px; }
-  .st.pronto { color:var(--acc); } .st.erro { color:var(--err); }
-  .st a { display:inline-block; margin-top:4px; padding:5px 10px; border-radius:8px; background:var(--acc);
-    color:#04130a; font-weight:700; text-decoration:none; }
-  .err { color:var(--err); font-size:12px; white-space:normal; }
-  .empty { color:var(--mut); text-align:center; padding:30px 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue",
+      "Segoe UI Variable Text", "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.47;
+    letter-spacing: -0.022em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  button, input, select { font: inherit; letter-spacing: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  /* barra superior translúcida */
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    height: 48px;
+    background: var(--nav);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--hair);
+  }
+  nav .in {
+    max-width: 980px; height: 100%; margin: 0 auto; padding: 0 22px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .brand svg { width: 20px; height: 20px; }
+  .link {
+    background: none; border: 0; padding: 0; cursor: pointer;
+    color: var(--blue-text); font-size: 14px; letter-spacing: -0.016em;
+  }
+  .link:hover { text-decoration: underline; }
+
+  main { max-width: 760px; margin: 0 auto; padding: 72px 22px 96px; }
+
+  /* título */
+  .hero { text-align: center; }
+  .eyebrow { margin: 0 0 6px; font-size: 17px; font-weight: 600; color: var(--text-2); letter-spacing: -0.022em; }
+  h1 {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", "Segoe UI", sans-serif;
+    font-size: 56px; line-height: 1.07; font-weight: 600; letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .lead { margin: 14px auto 0; max-width: 560px; font-size: 21px; line-height: 1.38; color: var(--text-2); letter-spacing: 0.011em; text-wrap: balance; }
+
+  /* campo do link */
+  form { margin-top: 44px; }
+  .field {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface);
+    border-radius: 980px;
+    padding: 6px 6px 6px 22px;
+    box-shadow: var(--shadow), 0 0 0 1px var(--hair);
+    transition: box-shadow .2s;
+  }
+  .field:focus-within { box-shadow: var(--shadow), 0 0 0 4px rgba(0, 113, 227, .35); }
+  .field svg { flex: none; width: 18px; height: 18px; color: var(--text-3); }
+  #url {
+    flex: 1; min-width: 0; height: 44px;
+    border: 0; outline: 0; background: transparent;
+    font-size: 17px;
+  }
+  #url::placeholder { color: var(--text-3); }
+  .btn {
+    flex: none; height: 44px; padding: 0 22px;
+    border: 0; border-radius: 980px; cursor: pointer;
+    background: var(--blue); color: #fff;
+    font-size: 17px; font-weight: 400; letter-spacing: -0.022em;
+    transition: background .15s, opacity .15s;
+  }
+  .btn:hover { background: var(--blue-hover); }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  /* formato e qualidade */
+  .opts { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+  .seg {
+    display: inline-flex; padding: 2px; border-radius: 9px; background: var(--fill);
+  }
+  .seg label { position: relative; cursor: pointer; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg span {
+    display: block; min-width: 76px; padding: 5px 14px; border-radius: 7px;
+    font-size: 14px; font-weight: 500; text-align: center; letter-spacing: -0.016em; color: var(--text);
+    transition: background .2s, box-shadow .2s;
+  }
+  .seg input:checked + span { background: var(--seg-on); box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04); }
+  .seg input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .select { position: relative; }
+  .select select {
+    appearance: none; -webkit-appearance: none;
+    height: 32px; padding: 0 30px 0 14px;
+    border: 0; border-radius: 980px; background: var(--fill);
+    font-size: 14px; font-weight: 500; letter-spacing: -0.016em; cursor: pointer;
+  }
+  .select svg { position: absolute; right: 11px; top: 50%; width: 10px; height: 10px; margin-top: -5px; pointer-events: none; color: var(--text-2); }
+  #msg { min-height: 20px; margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--red); letter-spacing: -0.016em; }
+  #msg.ok { color: var(--text-2); }
+  .hint { margin: 4px 0 0; text-align: center; font-size: 12px; color: var(--text-3); letter-spacing: -0.01em; }
+
+  /* lista */
+  section { margin-top: 56px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px 10px; }
+  h2 { margin: 0; font-size: 24px; line-height: 1.17; font-weight: 600; letter-spacing: 0.009em; }
+  ul {
+    list-style: none; margin: 0; padding: 0;
+    background: var(--surface); border-radius: 18px; overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  li { display: flex; align-items: center; gap: 14px; padding: 14px 18px; position: relative; }
+  li + li::before { content: ""; position: absolute; top: 0; left: 88px; right: 0; height: 1px; background: var(--hair); }
+  li img, li .ph { width: 56px; height: 56px; flex: none; border-radius: 10px; object-fit: cover; background: var(--fill); }
+  .info { flex: 1; min-width: 0; }
+  .t { font-size: 17px; font-weight: 600; letter-spacing: -0.022em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a { margin-top: 1px; font-size: 14px; color: var(--text-2); letter-spacing: -0.016em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a.err { color: var(--red); white-space: normal; }
+  .bar { height: 3px; margin-top: 8px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 3px; transition: width .4s ease; }
+  li.done .bar, li.fail .bar { display: none; }
+  .st { flex: none; font-size: 14px; color: var(--text-2); letter-spacing: -0.016em; text-align: right; min-width: 64px; font-variant-numeric: tabular-nums; }
+  .st.erro { color: var(--red); }
+  .save {
+    display: inline-block; padding: 4px 14px; border-radius: 980px;
+    background: var(--fill); color: var(--blue-text);
+    font-size: 14px; font-weight: 600; text-decoration: none; letter-spacing: -0.016em;
+  }
+  .save:hover { background: var(--sep); }
+  li.empty { justify-content: center; padding: 44px 20px; text-align: center; color: var(--text-3); font-size: 15px; }
+
+  footer { margin-top: 28px; text-align: center; font-size: 12px; line-height: 1.33; color: var(--text-3); letter-spacing: -0.01em; }
+
+  @media (max-width: 734px) {
+    main { padding: 48px 16px 72px; }
+    nav .in { padding: 0 16px; }
+    h1 { font-size: 40px; line-height: 1.1; }
+    .lead { font-size: 19px; }
+    form { margin-top: 32px; }
+    .field { padding-left: 16px; }
+    .btn { padding: 0 18px; }
+    .seg span { min-width: 64px; padding: 5px 10px; }
+    li { padding: 12px 14px; gap: 12px; }
+    li + li::before { left: 78px; }
+    li img, li .ph { width: 52px; height: 52px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
+<nav>
+  <div class="in">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+      Baixador
+    </div>
+    <button type="button" class="link" id="open">Abrir pasta</button>
+  </div>
+</nav>
+
 <main>
-  <h1>Baixador</h1>
-  <p class="sub">Cole um link do Spotify (música, álbum, playlist), do YouTube (vídeo, playlist) ou do Instagram (reel, vídeo, foto, carrossel) — ou digite o nome da música. Fotos saem sempre em JPG.</p>
+  <div class="hero">
+    <p class="eyebrow">Spotify · YouTube · Instagram</p>
+    <h1>Baixe o que você ouve.</h1>
+    <p class="lead">Cole um link de música, álbum, playlist, vídeo, reel ou foto. Sem anúncios, direto do seu computador.</p>
+  </div>
 
   <form id="f">
-    <div class="row">
-      <input id="url" type="text" placeholder="Link do Spotify, YouTube ou Instagram" autofocus autocomplete="off">
-      <button class="go" id="go">Baixar</button>
+    <div class="field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>
+      <input id="url" type="text" placeholder="Link ou nome da música" autofocus autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Link ou nome da música">
+      <button class="btn" id="go">Baixar</button>
     </div>
-    <div class="row opts">
-      <select id="fmt" aria-label="Formato">
-        <option value="mp3">MP3</option>
-        <option value="m4a">M4A</option>
-        <option value="mp4">MP4 (vídeo)</option>
-      </select>
-      <select id="q" aria-label="Qualidade"></select>
-      <span class="sp"></span>
-      <button type="button" id="open">Abrir pasta</button>
-      <button type="button" id="clear">Limpar lista</button>
+
+    <div class="opts">
+      <div class="seg" role="radiogroup" aria-label="Formato">
+        <label><input type="radio" name="fmt" value="mp3" checked><span>MP3</span></label>
+        <label><input type="radio" name="fmt" value="m4a"><span>M4A</span></label>
+        <label><input type="radio" name="fmt" value="mp4"><span>Vídeo</span></label>
+      </div>
+      <div class="select">
+        <select id="q" aria-label="Qualidade"></select>
+        <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg>
+      </div>
     </div>
-    <div id="msg"></div>
+    <p id="msg" role="status"></p>
+    <p class="hint">Fotos do Instagram são salvas em JPG.</p>
   </form>
 
-  <ul id="list"></ul>
+  <section>
+    <div class="head">
+      <h2>Downloads</h2>
+      <button type="button" class="link" id="clear">Limpar</button>
+    </div>
+    <ul id="list"></ul>
+  </section>
+
+  <footer>Use apenas para conteúdo que você tem direito de baixar.</footer>
 </main>
+
 <script>
 const $ = id => document.getElementById(id);
+const fmt = () => document.querySelector('input[name=fmt]:checked').value;
 const QUAL = {
-  mp3: [[320,'320 kbps'],[192,'192 kbps'],[128,'128 kbps']],
-  m4a: [[256,'256 kbps'],[192,'192 kbps'],[128,'128 kbps']],
-  mp4: [[1080,'1080p'],[720,'720p'],[480,'480p'],[360,'360p']],
+  mp3: [[320, '320 kbps'], [192, '192 kbps'], [128, '128 kbps']],
+  m4a: [[256, '256 kbps'], [192, '192 kbps'], [128, '128 kbps']],
+  mp4: [[1080, '1080p'], [720, '720p'], [480, '480p'], [360, '360p']],
+};
+const STATUS = {
+  'na fila': 'Na fila', 'buscando': 'Buscando…', 'baixando': 'Baixando…',
+  'convertendo': 'Convertendo…', 'erro': 'Erro',
 };
 function fillQ() {
   const sel = $('q'); sel.textContent = '';
-  for (const [v, label] of QUAL[$('fmt').value]) sel.add(new Option(label, v));
-  sel.value = $('fmt').value === 'mp4' ? 720 : 192;
+  for (const [v, label] of QUAL[fmt()]) sel.add(new Option(label, v));
+  sel.value = fmt() === 'mp4' ? 720 : 192;
 }
-$('fmt').onchange = fillQ; fillQ();
+document.querySelectorAll('input[name=fmt]').forEach(r => r.onchange = fillQ);
+fillQ();
 
 async function post(path, body) {
-  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body||{})});
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || 'Erro');
   return j;
@@ -95,8 +287,8 @@ $('f').onsubmit = async e => {
   if (!url) return;
   $('go').disabled = true; msg('Lendo o link…', true);
   try {
-    const j = await post('/api/add', {url, format: $('fmt').value, quality: $('q').value});
-    msg(j.added + (j.added === 1 ? ' item adicionado' : ' itens adicionados'), true);
+    const j = await post('/api/add', {url, format: fmt(), quality: $('q').value});
+    msg(j.added === 1 ? '1 item adicionado' : j.added + ' itens adicionados', true);
     $('url').value = ''; refresh();
   } catch (err) { msg(err.message); }
   $('go').disabled = false; $('url').focus();
@@ -104,6 +296,7 @@ $('f').onsubmit = async e => {
 $('open').onclick = () => post('/api/open').catch(e => msg(e.message));
 $('clear').onclick = () => post('/api/clear').then(refresh);
 
+const SOURCE = {spotify: 'Spotify', youtube: 'YouTube', instagram: 'Instagram'};
 const rows = new Map();
 function row(j) {
   let li = rows.get(j.id);
@@ -114,33 +307,40 @@ function row(j) {
   }
   if (j.thumb && !li.querySelector('img')) {
     const img = new Image(); img.src = j.thumb; img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => img.replaceWith(Object.assign(document.createElement('div'), {className: 'ph'}));
     li.querySelector('.ph').replaceWith(img);
   }
+  li.className = j.status === 'pronto' ? 'done' : j.status === 'erro' ? 'fail' : '';
   li.querySelector('.t').textContent = j.title;
   const a = li.querySelector('.a');
-  a.textContent = j.status === 'erro' ? j.error : [j.artist, j.format.toUpperCase()].filter(Boolean).join(' · ');
+  a.textContent = j.status === 'erro' ? j.error
+    : [j.artist, SOURCE[j.source], (j.format || '').toUpperCase()].filter(Boolean).join(' · ');
   a.className = j.status === 'erro' ? 'a err' : 'a';
-  li.querySelector('.bar i').style.width = (j.status === 'erro' ? 0 : j.progress) + '%';
+  li.querySelector('.bar i').style.width = (j.progress || 0) + '%';
   const st = li.querySelector('.st');
   st.className = 'st ' + j.status;
   if (j.status === 'pronto') {
     if (!st.querySelector('a')) {
       st.textContent = '';
       const link = document.createElement('a');
-      link.href = '/file/' + j.id; link.textContent = 'Salvar'; link.download = j.file || '';
-      st.append('pronto', document.createElement('br'), link);
+      link.className = 'save'; link.href = '/file/' + j.id; link.textContent = 'Salvar'; link.download = j.file || '';
+      st.append(link);
     }
-  } else st.textContent = j.status === 'baixando' ? j.progress + '%' : j.status;
+  } else {
+    st.textContent = j.status === 'baixando' && j.progress ? j.progress + '%'
+      : STATUS[j.status] || j.status.charAt(0).toUpperCase() + j.status.slice(1);
+  }
   return li;
 }
 async function refresh() {
   try {
     const {jobs, folder, local} = await (await fetch('/api/jobs')).json();
     $('open').title = folder; $('open').hidden = !local;
+    $('clear').hidden = !jobs.some(j => j.status === 'pronto' || j.status === 'erro');
     const list = $('list'), ids = new Set(jobs.map(j => j.id));
     for (const [id, li] of rows) if (!ids.has(id)) { li.remove(); rows.delete(id); }
     const empty = list.querySelector('.empty');
-    if (!jobs.length) { if (!empty) list.innerHTML = '<div class="empty">Nada na fila ainda.</div>'; return; }
+    if (!jobs.length) { if (!empty) list.innerHTML = '<li class="empty">Os seus downloads aparecem aqui.</li>'; return; }
     if (empty) empty.remove();
     jobs.slice().reverse().forEach((j, i) => {
       const li = row(j);

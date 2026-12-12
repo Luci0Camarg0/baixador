@@ -196,8 +196,8 @@ def resolve_youtube(url):
 
 # ------------------------------------------------------------------ Instagram
 INSTAGRAM_RE = re.compile(r"instagram\.com/(?:[\w.]+/)?(p|reels?|tv)/([\w-]+)")
-LOGIN_HINT = ("O Instagram pediu login para esse post. Salve o arquivo cookies.txt da sua conta "
-              "na pasta do Baixador (veja o README) e tente de novo.")
+LOGIN_HINT = ("Não consegui abrir esse post. Confira o link; se ele for de conta privada ou story, "
+              "o Instagram exige login: salve o cookies.txt da sua conta na pasta do Baixador (veja o README).")
 
 
 def best_photo(e):
