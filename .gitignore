@@ -8,3 +8,5 @@
 *.jpg
 *.webp
 __pycache__/
+# login do Instagram: NUNCA enviar para o GitHub
+cookies.txt

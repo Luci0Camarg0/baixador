@@ -1,4 +1,5 @@
-"""Baixador local: Spotify (via busca no YouTube, como o spotDL) + YouTube (como o y2mate).
+"""Baixador local: Spotify (via busca no YouTube, como o spotDL) + YouTube (como o y2mate)
++ Instagram (reels, vídeos, fotos e carrossel, como o SaveClip).
 
 Uso:  python app.py         -> só neste computador (http://127.0.0.1:8765)
       python app.py --lan   -> também para celular/outros aparelhos no mesmo Wi-Fi
@@ -24,9 +25,10 @@ from pathlib import Path
 import yt_dlp
 
 LAN = "--lan" in sys.argv
-HOST, PORT = ("0.0.0.0" if LAN else "127.0.0.1"), 8765
+HOST, PORT = ("0.0.0.0" if LAN else "127.0.0.1"), int(os.environ.get("BAIXADOR_PORT", 8765))
 BASE = Path(__file__).resolve().parent
 OUT = BASE   # as músicas são salvas na mesma pasta do programa
+COOKIES = BASE / "cookies.txt"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
 WORKERS = 4
@@ -62,6 +64,8 @@ def base_opts():
     }
     if not shutil.which("ffmpeg"):
         raise RuntimeError("ffmpeg não encontrado no PATH")
+    if COOKIES.is_file():   # opcional: login do Instagram exportado do seu navegador
+        opts["cookiefile"] = str(COOKIES)
     return opts
 
 
@@ -190,8 +194,55 @@ def resolve_youtube(url):
     return items
 
 
+# ------------------------------------------------------------------ Instagram
+INSTAGRAM_RE = re.compile(r"instagram\.com/(?:[\w.]+/)?(p|reels?|tv)/([\w-]+)")
+LOGIN_HINT = ("O Instagram pediu login para esse post. Salve o arquivo cookies.txt da sua conta "
+              "na pasta do Baixador (veja o README) e tente de novo.")
+
+
+def best_photo(e):
+    """Maior foto que o post oferece (o yt-dlp lista as versões em 'thumbnails')."""
+    thumbs = [t for t in e.get("thumbnails") or [] if t.get("url")]
+    if not thumbs:
+        return e.get("thumbnail") or ""
+    return max(thumbs, key=lambda t: ((t.get("width") or 0) * (t.get("height") or 0), t.get("preference") or 0))["url"]
+
+
+def resolve_instagram(kind, code):
+    post = f"https://www.instagram.com/{'reel' if kind.startswith('reel') else kind}/{code}/"
+    # ignore_no_formats_error: em post de foto o yt-dlp devolve os dados (com as fotos) em vez de dar erro
+    try:
+        with yt_dlp.YoutubeDL({**base_opts(), "ignore_no_formats_error": True}) as y:
+            info = y.extract_info(post, download=False)
+    except Exception as e:
+        if any(w in str(e).lower() for w in ("login", "rate-limit", "empty media response")):
+            raise RuntimeError(LOGIN_HINT)
+        raise
+    playlist = info.get("_type") == "playlist"
+    entries = [e for e in (info.get("entries") if playlist else [info]) or [] if e]
+    items = []
+    for i, e in enumerate(entries, 1):
+        owner = e.get("channel") or e.get("uploader_id") or info.get("channel") or ""
+        caption = (e.get("description") or info.get("description") or "").split("\n")[0][:80]
+        name = safe_name(f"instagram {owner} {code}" + (f" {i}" if len(entries) > 1 else ""))
+        base = {"source": "instagram", "artist": "@" + owner if owner else "Instagram", "name": name}
+        if e.get("formats"):
+            items.append({**base, "title": caption or "Vídeo", "duration": e.get("duration") or 0,
+                          "thumb": e.get("thumbnail") or "", "url": post, "pl_index": i if playlist else None})
+        elif best_photo(e):
+            photo = best_photo(e)
+            items.append({**base, "kind": "image", "duration": 0, "thumb": photo, "url": photo,
+                          "title": (f"Foto {i}" if len(entries) > 1 else "Foto") + (f" · {caption}" if caption else "")})
+    if not items:
+        raise RuntimeError("Não encontrei vídeo nem foto nesse link do Instagram")
+    return items
+
+
 def resolve(text):
     text = text.strip()
+    m = INSTAGRAM_RE.search(text)
+    if m:
+        return resolve_instagram(m.group(1), m.group(2))
     if "spotify.link" in text or "spotify.app.link" in text:
         req = urllib.request.Request(text, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -242,7 +293,8 @@ CLIENT_LADDER = (None, ["mweb"], ["web_embedded", "tv_simply"], ["web_safari"], 
 def is_forbidden(err):
     """Vale tentar outro cliente? Só não vale se o vídeo realmente não existe/é privado."""
     s = str(err).lower()
-    return not any(w in s for w in ("unavailable", "private video", "removed", "copyright", "members-only"))
+    return not any(w in s for w in ("unavailable", "private video", "removed", "copyright", "members-only",
+                                    "login", "rate-limit", "instagram"))
 
 
 def download_with_fallback(url, opts, set_):
@@ -279,7 +331,14 @@ def run_job(jid):
         fmt, quality = job["format"], job["quality"]
         spotify = job["source"] == "spotify"
         url = job.get("url")
-        if spotify:
+        if job.get("kind") == "image":
+            set_(status="baixando")
+            path = OUT / (job["name"] + ".jpg")
+            path.write_bytes(http_get(url, binary=True))
+            return set_(status="pronto", progress=100, file=path.name)
+        if job.get("name"):
+            name = job["name"]
+        elif spotify:
             set_(status="buscando")
             if job.get("lazy_cover") and job.get("spotify_id"):
                 try:   # faixa de playlist: pega capa/ano da própria faixa
@@ -302,10 +361,16 @@ def run_job(jid):
 
         opts = {**base_opts(), "outtmpl": str(OUT / (name + ".%(ext)s")), "progress_hooks": [hook],
                 "noplaylist": True, "overwrites": True}
+        if job.get("pl_index"):   # um vídeo específico de um carrossel do Instagram
+            opts.update(noplaylist=False, playlist_items=str(job["pl_index"]))
         if fmt == "mp4":
             h = int(quality)
             opts["format"] = (f"bv*[height<={h}][vcodec^=avc1]+ba[ext=m4a]/"
                               f"bv*[height<={h}]+ba/b[height<={h}]/b")
+            if job["source"] == "instagram":
+                # sem login o Instagram só dá até 720p; os formatos "1/2/3" são H.264 com áudio,
+                # que abrem em qualquer celular (os DASH são VP9, que iPhone/WhatsApp não aceitam bem)
+                opts["format"] = "1/2/3/bv*[vcodec^=avc1]+ba/b[acodec!=none]/bv*+ba/b"
             opts["merge_output_format"] = "mp4"
             opts["postprocessors"] = [{"key": "FFmpegMetadata"}]
         else:
@@ -329,6 +394,8 @@ def run_job(jid):
         set_(status="pronto", progress=100, file=path.name)
     except Exception as e:
         msg = re.sub(r"\x1b\[[0-9;]*m", "", str(e)).replace("ERROR: ", "")
+        if job["source"] == "instagram" and "login" in msg.lower():
+            msg = LOGIN_HINT
         set_(status="erro", error=msg[:300])
 
 
@@ -339,7 +406,8 @@ def add(text, fmt, quality):
     created = []
     for it in resolve(text):
         jid = uuid.uuid4().hex[:10]
-        job = {**it, "id": jid, "format": fmt, "quality": quality, "status": "na fila", "progress": 0}
+        job = {**it, "id": jid, "format": "jpg" if it.get("kind") == "image" else fmt,
+               "quality": quality, "status": "na fila", "progress": 0}
         with lock:
             jobs[jid] = job
         pool.submit(run_job, jid)
@@ -392,7 +460,7 @@ class Handler(BaseHTTPRequestHandler):
         path = OUT / name if name else None
         if not path or not path.is_file():
             return self.send_json({"error": "arquivo não encontrado"}, 404)
-        mime = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "video/mp4"}.get(path.suffix, "application/octet-stream")
+        mime = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "video/mp4", ".jpg": "image/jpeg"}.get(path.suffix, "application/octet-stream")
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(path.stat().st_size))

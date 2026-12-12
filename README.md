@@ -1,6 +1,6 @@
 # Baixador
 
-Baixador local de músicas e vídeos, sem anúncios. Você cola um link do **Spotify** (música, álbum, playlist) ou do **YouTube** (vídeo, playlist) — ou digita o nome da música — e ele salva em **MP3**, **M4A** ou **MP4**.
+Baixador local de músicas, vídeos e fotos, sem anúncios. Você cola um link do **Spotify** (música, álbum, playlist), do **YouTube** (vídeo, playlist) ou do **Instagram** (reel, vídeo, foto, carrossel) — ou digita o nome da música — e ele salva em **MP3**, **M4A**, **MP4** ou **JPG**.
 
 Roda no seu computador; nada passa por servidores de terceiros além do Spotify e do YouTube.
 
@@ -8,6 +8,7 @@ Roda no seu computador; nada passa por servidores de terceiros além do Spotify 
 
 - **Spotify:** lê nome, artista, duração e capa da página pública do link, procura a faixa equivalente no YouTube Music e escolhe pela duração. O áudio vem do YouTube, não do Spotify. O arquivo sai com título, artista, ano e capa.
 - **YouTube:** baixa direto com o [yt-dlp](https://github.com/yt-dlp/yt-dlp) e converte com o ffmpeg.
+- **Instagram:** reels e vídeos em MP4 (ou só o áudio em MP3/M4A); fotos sempre em JPG na resolução máxima; carrossel vira um item por foto/vídeo. Funciona sem login para posts públicos.
 - Baixa 4 itens ao mesmo tempo. Se o YouTube recusar um download (erro 403), tenta de novo sozinho por outros caminhos.
 
 ## Instalação
@@ -65,6 +66,17 @@ Hospedar o Baixador num servidor na nuvem não é recomendado: o YouTube bloquei
 - Playlists do Spotify trazem só as faixas que a página pública mostra (até 100); playlists privadas não funcionam.
 - Em músicas com muitas versões (ao vivo, remix), a faixa escolhida no YouTube pode não ser a exata.
 - A fonte do YouTube fica em torno de 128–160 kbps; escolher 320 kbps não melhora o som.
+- Instagram sem login: vídeos até 720p e áudio de ~50 kbps (é o que o Instagram entrega). Stories e posts de contas privadas precisam de login.
+
+### Instagram com login (opcional)
+
+Se aparecer "O Instagram pediu login", é post privado, story ou o Instagram limitou o acesso anônimo. Para resolver:
+
+1. No navegador onde você está logado no Instagram, instale uma extensão que exporte cookies no formato Netscape (ex.: "Get cookies.txt LOCALLY").
+2. Abra instagram.com, exporte e salve o arquivo como `cookies.txt` na pasta do Baixador.
+3. Reinicie o Baixador.
+
+O `cookies.txt` é o seu login: não compartilhe e não envie para o GitHub (o `.gitignore` já impede). Use uma conta secundária se preferir.
 - Se o YouTube mudar algo e os downloads pararem, atualize: `python -m pip install --upgrade -r requirements.txt`.
 
 ## Uso responsável
